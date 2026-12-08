@@ -15,7 +15,6 @@ import userRoutes from "./routes/users.js";
 import barcodeRoutes from "./routes/barcode.js";
 import statsRoutes from "./routes/stats.js";
 import itemRoutes from "./routes/items.js";
-import setupOnceRoutes from "./routes/setupOnce.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,7 +47,6 @@ app.use("/api/users", userRoutes);
 app.use("/api/barcode", barcodeRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/items", itemRoutes);
-app.use("/api/setup-once", setupOnceRoutes);
 
 const PORT = process.env.PORT || 4000;
 const HOST = process.env.HOST || '0.0.0.0'; // Espone su tutte le interfacce di rete
