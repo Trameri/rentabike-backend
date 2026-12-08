@@ -148,7 +148,7 @@ export async function summary(req, res) {
 }
 
 export async function superadminStats(req, res) {
-  if (req.user.role !== 'superadmin') {
+  if (req.user.role !== 'superadmin' && req.user.role !== 'sviluppatore') {
     return res.status(403).json({ error: 'Access denied' });
   }
 

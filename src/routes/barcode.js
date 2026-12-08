@@ -2,7 +2,7 @@ import express from 'express';
 import bwipjs from 'bwip-js';
 import Bike from '../models/Bike.js';
 import Accessory from '../models/Accessory.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireWrite } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -49,8 +49,9 @@ router.get('/generate/:type/:id', requireAuth, async (req, res) => {
   }
 });
 
-// Genera barcode per stampa multipla
-router.post('/generate-batch', requireAuth, async (req, res) => {
+// Genera barcode per stampa multipla (genera immagini, non modifica il DB,
+// ma resta un'azione di scrittura: superadmin solo visualizzatore)
+router.post('/generate-batch', requireWrite, async (req, res) => {
   try {
     const { items } = req.body; // Array di {type, id}
     const results = [];
@@ -92,8 +93,8 @@ router.post('/generate-batch', requireAuth, async (req, res) => {
   }
 });
 
-// Rigenera barcode per un item esistente
-router.post('/regenerate/:type/:id', requireAuth, async (req, res) => {
+// Rigenera barcode per un item esistente (modifica il barcode nel DB)
+router.post('/regenerate/:type/:id', requireWrite, async (req, res) => {
   try {
     const { type, id } = req.params;
     const { username } = req.user;

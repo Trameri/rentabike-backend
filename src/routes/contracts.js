@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { requireAuth, requireWrite, requirePriceWrite } from '../middleware/auth.js';
 import { 
   create, 
   list, 
@@ -30,20 +30,21 @@ r.get('/swap-history', getSwapHistory);
 r.get('/day/:date', byDay);
 r.get('/active-by-barcode/:code', activeByBarcode);
 r.get('/:id', byId);
-r.post('/', create);
-r.post('/swap-bike', swapBike);
-r.post('/:id/close', close);
-r.put('/:id/close', close);
-r.post('/:id/return-item', returnItem);
-r.post('/:id/complete-payment', completePayment); // Completa pagamento contratto restituito
+r.post('/', requireWrite, create);
+r.post('/swap-bike', requireWrite, swapBike);
+r.post('/:id/close', requireWrite, close);
+r.put('/:id/close', requireWrite, close);
+r.post('/:id/return-item', requireWrite, returnItem);
+r.post('/:id/complete-payment', requireWrite, completePayment); // Completa pagamento contratto restituito
 
-// Nuove routes per admin
-r.put('/:id', requireAdmin, updateContract); // Modifica contratto (tutti gli admin)
-r.post('/:id/cancel', requireAdmin, cancelContract); // Annulla contratto (tutti gli admin)
-r.delete('/:id', requireAdmin, deleteContract); // Elimina contratto (tutti gli admin)
+// Modifica/annulla/elimina contratto: solo chi può scrivere (admin+sviluppatore, NON superadmin)
+r.put('/:id', requireWrite, updateContract);
+r.post('/:id/cancel', requireWrite, cancelContract);
+r.delete('/:id', requireWrite, deleteContract);
 r.get('/:id/modifications', getModificationHistory); // Storico modifiche
-r.put('/:contractId/item-prices', requireAdmin, updateItemPrices); // Modifica prezzi item
-r.put('/:contractId/update-item-price', requireAdmin, updateItemPrices); // Alias per compatibilità frontend
-r.post('/:contractId/lock-prices', requireAdmin, lockPrices); // Salva prezzi bloccati
+// Prezzi: unica eccezione, anche il superadmin può modificarli
+r.put('/:contractId/item-prices', requirePriceWrite, updateItemPrices); // Modifica prezzi item
+r.put('/:contractId/update-item-price', requirePriceWrite, updateItemPrices); // Alias per compatibilità frontend
+r.post('/:contractId/lock-prices', requirePriceWrite, lockPrices); // Salva prezzi bloccati
 
 export default r;

@@ -3,7 +3,7 @@ import multer from 'multer'
 import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
-import { requireAuth } from '../middleware/auth.js'
+import { requireAuth, requireWrite } from '../middleware/auth.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -46,8 +46,8 @@ const upload = multer({
   }
 })
 
-// Endpoint per upload immagine
-router.post('/image', requireAuth, upload.single('image'), (req, res) => {
+// Endpoint per upload immagine (scrittura: admin+sviluppatore, NON superadmin)
+router.post('/image', requireWrite, upload.single('image'), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Nessun file caricato' })
@@ -69,8 +69,8 @@ router.post('/image', requireAuth, upload.single('image'), (req, res) => {
   }
 })
 
-// Endpoint per eliminare immagine
-router.delete('/image/:filename', requireAuth, (req, res) => {
+// Endpoint per eliminare immagine (scrittura: admin+sviluppatore, NON superadmin)
+router.delete('/image/:filename', requireWrite, (req, res) => {
   try {
     const filename = req.params.filename
     const filePath = path.join(uploadsDir, filename)

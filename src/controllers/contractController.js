@@ -10,6 +10,23 @@ function getUsername(user) {
   return user.username || `user_${user.uid}` || 'unknown';
 }
 
+// Aggiorna in batch lo stato degli item di un contratto: al massimo 1 query
+// per kind (bici/accessori) invece di 1 query per item (N+1).
+async function setItemsStatus(items, status, onlyNotReturned = false) {
+  const bikeIds = [];
+  const accessoryIds = [];
+  for (const item of items) {
+    if (onlyNotReturned && item.returnedAt) continue;
+    if (!item.refId) continue;
+    if (item.kind === 'bike') bikeIds.push(item.refId);
+    else accessoryIds.push(item.refId);
+  }
+  await Promise.all([
+    bikeIds.length ? Bike.updateMany({ _id: { $in: bikeIds } }, { status }) : Promise.resolve(),
+    accessoryIds.length ? Accessory.updateMany({ _id: { $in: accessoryIds } }, { status }) : Promise.resolve()
+  ]);
+}
+
 // Funzione per calcolare il prezzo finale basato sul tempo effettivo
 function calculateFinalPrice(contract) {
   if (!contract.startAt || !contract.endAt) {
@@ -765,13 +782,7 @@ export const deleteContract = async (req, res) => {
     
     // Se il contratto è attivo, libera le bici/accessori
     if (contract.status === 'in-use' || contract.status === 'reserved') {
-      for (const item of contract.items) {
-        if (item.kind === 'bike') {
-          await Bike.updateOne({ _id: item.refId }, { status: 'available' });
-        } else {
-          await Accessory.updateOne({ _id: item.refId }, { status: 'available' });
-        }
-      }
+      await setItemsStatus(contract.items, 'available');
     }
     
     // Aggiungi al log delle modifiche prima di eliminare
@@ -1167,15 +1178,7 @@ export const updateContract = async (req, res) => {
       updates.actualStartAt = new Date();
       
       // Aggiorna lo stato degli item da 'reserved' a 'in-use'
-      for (const item of contract.items) {
-        if (!item.returnedAt) {
-          if (item.kind === 'bike') {
-            await Bike.updateOne({ _id: item.refId }, { status: 'in-use' });
-          } else {
-            await Accessory.updateOne({ _id: item.refId }, { status: 'in-use' });
-          }
-        }
-      }
+      await setItemsStatus(contract.items, 'in-use', true);
     }
     
     // Applica le modifiche
@@ -1229,14 +1232,10 @@ export const cancelContract = async (req, res) => {
       return res.status(400).json({ error: 'Contratto già annullato' });
     }
     
-    // Libera tutti gli item
+    // Libera tutti gli item (aggiornamento DB in batch, vedi setItemsStatus)
+    await setItemsStatus(contract.items, 'available', true);
     for (const item of contract.items) {
       if (!item.returnedAt) {
-        if (item.kind === 'bike') {
-          await Bike.updateOne({ _id: item.refId }, { status: 'available' });
-        } else {
-          await Accessory.updateOne({ _id: item.refId }, { status: 'available' });
-        }
         item.returnedAt = new Date();
         item.returnNotes = 'Restituito per annullamento contratto';
       }
